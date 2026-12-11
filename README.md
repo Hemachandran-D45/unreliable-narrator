@@ -1,40 +1,47 @@
-# Breathbloom
+# Unreliable Narrator
 
-Breathbloom is a solo hackathon project for the Presage SmartSpectra SDK challenge. It turns live breathing signals into a calm, responsive garden. It is a general wellness experience, not a medical product.
+A short, signal-responsive noir interrogation built with Electron, React, and the Presage SmartSpectra SDK. You question one suspect across five evidence topics. Stable within-session signal changes can alter a line of dialogue and rewrite a fictional notebook clue.
+
+The narrator is unreliable by design. A signal shift is not evidence of fear, bias, deception, intent, or truthfulness. Expressions are SDK classifications, not a dedicated micro-expression or lie-detection signal. The game makes fictional accusations; it does not know what the player feels.
 
 ## Run locally
 
-Requirements: Node.js 20+, npm, a webcam, and a SmartSpectra API key with breathing metrics enabled.
+Requirements: Node.js 20+, npm, a webcam, and a SmartSpectra API key provisioned for cardio, breathing, and face metrics.
 
 ```sh
 npm install
 cp .env.example .env
-# Put your key in .env as SMARTSPECTRA_API_KEY
+# Set SMARTSPECTRA_API_KEY in .env
 npm run dev
 ```
 
-The app asks for consent before offering the session button. The camera is requested only when you choose **Begin session**. Electron grants video-only permission to the bundled app or its exact local development origin; audio and remote pages are denied. The system camera permission must also be granted.
+The briefing explains camera use and the fictional signal mechanic before the app offers the camera session. Electron grants video-only media permission to the bundled UI and the exact local dev origin. The UI shows a live camera preview, active camera state, and an end-session control.
 
-## Privacy and consent
+## Signal loop
 
-- The app explains camera use before the user can begin and has an always-visible active-session indicator and an end button.
-- SmartSpectra receives camera frames for local measurement; Breathbloom does not record or transmit video.
-- Live readings are held in component memory only. Ending a session stops the SDK and camera tracks, then clears the readings from the screen. No history is saved.
-- `enableTelemetry: false` is set explicitly for the SDK.
-- SmartSpectra needs network access to validate the API key/subscription. See the [SDK telemetry and privacy documentation](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for provider-side behavior.
-- The API key stays in `.env`, which is ignored by Git. The Electron preload exposes it to the bundled renderer at runtime; do not distribute a build with your personal key.
+- The first 15 seconds show calibration progress while the player reads the case briefing.
+- SmartSpectra requires longer windows for stable measurements: breathing may take about 30 seconds and HRV about 60 seconds. After 15 seconds, the game continues while it waits for enough stable samples; signal-based story cues stay inactive until pulse and breathing baselines are ready.
+- Stable pulse and breathing deltas and a stable expression-category shift can trigger one fictional reaction per evidence topic, with an eight-second cooldown.
+- HRV is shown as a supplementary signal but does not trigger dialogue.
+- The demo cue previews the narrative twist and is explicitly marked as scripted, not sensor data.
+- The dialogue and notebook reactions are local scripted branches. No biometric data is sent to an LLM or other narrative service.
 
-## SmartSpectra integration
+## Consent, retention, and SDK telemetry
 
-The app uses `@smartspectra/node-sdk/renderer`, requests only `breathingMetrics`, displays SDK validation guidance, and stops/destroys the SDK when a session ends or the window closes. The integration follows the [official Node.js/Electron guide](https://presagetech.com/docs/smartspectra-sdk/nodejs).
+- Camera use and the signal-reactive fictional mechanic are explained before consent. The app does not start the camera until the player checks the consent box and opens the case.
+- The game does not record or persist video or biometric readings. Baselines, deltas, and clue changes live in memory and are cleared when the player ends the case.
+- SDK telemetry is explicitly disabled with `enableTelemetry: false`. SmartSpectra still requires network access to validate the key and subscription. See the [SDK telemetry and privacy docs](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
+- The API key remains in the ignored `.env` file. Do not distribute a build containing your personal key.
 
-## Demo and submission checklist
+## SDK integration
 
-- [ ] Run with a real camera and capture the live breathing signal reacting in the garden.
-- [ ] Record a short demo video with consent, the camera indicator, live signal, and end-session data clearing.
+The renderer uses `SmartSpectraSDK`, `cardioMetrics`, `breathingMetrics`, and `faceMetrics` from `@smartspectra/node-sdk/renderer`, and decodes payloads through `@smartspectra/node-sdk/messages`. The Electron main process binds the SDK IPC bridge; the SDK manages the camera stream and emits metrics, validation guidance, and errors. See the [official Node.js/Electron guide](https://presagetech.com/docs/smartspectra-sdk/nodejs) and [metrics reference](https://presagetech.com/docs/smartspectra-sdk/nodejs/metrics).
+
+## Submission checklist
+
+- [ ] Verify live readings and story triggers with a personal SmartSpectra key and webcam.
+- [ ] Record a short demo showing consent, stable live signals, an altered clue, and session clearing.
 - [ ] Create a public standalone repository and add its URL here.
-- [ ] Publish a DEV post with `#presagechallenge`, the official template, and the consent, retention/deletion, and SDK telemetry notes above.
-
-## Project tracker
+- [ ] Publish the DEV submission post with `#presagechallenge`, documenting consent, retention/deletion, and telemetry.
 
 See [TRACKER.md](TRACKER.md) for remaining work.

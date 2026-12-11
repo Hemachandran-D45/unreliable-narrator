@@ -2,6 +2,6 @@ export {};
 
 declare global {
   interface Window {
-    breathbloomConfig: { apiKey: string };
+    narratorConfig: { apiKey: string };
   }
 }

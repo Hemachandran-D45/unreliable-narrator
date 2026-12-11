@@ -9,7 +9,8 @@ function createWindow() {
     height: 960,
     minWidth: 980,
     minHeight: 720,
-    backgroundColor: '#f5f4ed',
+    backgroundColor: '#111316',
+    title: 'Unreliable Narrator',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

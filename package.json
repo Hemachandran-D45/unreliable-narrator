@@ -1,8 +1,8 @@
 {
-  "name": "breathbloom",
+  "name": "unreliable-narrator",
   "version": "0.1.0",
   "private": true,
-  "description": "A consent-first breathing garden powered by SmartSpectra",
+  "description": "A consent-first, signal-responsive noir mystery powered by SmartSpectra",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:ui\" \"npm:dev:electron\"",
