@@ -7,7 +7,7 @@
 - [x] Add explicit consent, active camera state, stop control, in-memory-only readings, and telemetry opt-out.
 - [x] Install dependencies and confirm the current SDK API types compile.
 - [x] Production build succeeds with the Electron main/preload and renderer SDK integration.
-- [ ] Run with a real camera and API key; verify metric updates and clean stop.
+- [ ] Run with a real camera and API key; verify metric updates and clean stop (requires a personal key in `.env`).
 - [ ] Improve responsive/accessibility behavior and capture a review screenshot.
 - [ ] Create/publish a dedicated public GitHub repository (human account action).
 - [ ] Record demo and publish DEV submission before 2026-12-27 11:59 PM PT.

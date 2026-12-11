@@ -20,7 +20,13 @@ function createWindow() {
   bindSmartSpectraIpc(window);
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
     const requestingUrl = details?.requestingUrl ?? webContents.getURL();
-    callback(permission === 'media' && requestingUrl.startsWith('file://'));
+    let isLocalDevPage = false;
+    try {
+      isLocalDevPage = new URL(requestingUrl).origin === 'http://127.0.0.1:5173';
+    } catch {
+      isLocalDevPage = false;
+    }
+    callback(permission === 'media' && (requestingUrl.startsWith('file://') || isLocalDevPage));
   });
 
   if (!app.isPackaged) {
