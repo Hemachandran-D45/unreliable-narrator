@@ -5,6 +5,7 @@
 - [x] Select an isolated repo: PACCA IDP is not a fit because it is a document-processing app without camera sensing.
 - [x] Scaffold a standalone Electron/React app and wire SmartSpectra's renderer SDK.
 - [x] Add explicit consent, active camera state, stop control, in-memory-only readings, and telemetry opt-out.
+- [x] Restrict Electron permission to video-only requests from the bundled app or exact local dev origin.
 - [x] Install dependencies and confirm the current SDK API types compile.
 - [x] Production build succeeds with the Electron main/preload and renderer SDK integration.
 - [ ] Run with a real camera and API key; verify metric updates and clean stop (requires a personal key in `.env`).

@@ -13,7 +13,7 @@ cp .env.example .env
 npm run dev
 ```
 
-The app asks for consent before offering the session button. The camera is requested only when you choose **Begin session**. The system camera permission must also be granted.
+The app asks for consent before offering the session button. The camera is requested only when you choose **Begin session**. Electron grants video-only permission to the bundled app or its exact local development origin; audio and remote pages are denied. The system camera permission must also be granted.
 
 ## Privacy and consent
 

@@ -26,7 +26,9 @@ function createWindow() {
     } catch {
       isLocalDevPage = false;
     }
-    callback(permission === 'media' && (requestingUrl.startsWith('file://') || isLocalDevPage));
+    const mediaTypes = details && 'mediaTypes' in details && details.mediaTypes ? details.mediaTypes : [];
+    const cameraOnly = mediaTypes.includes('video') && !mediaTypes.includes('audio');
+    callback(permission === 'media' && cameraOnly && (requestingUrl.startsWith('file://') || isLocalDevPage));
   });
 
   if (!app.isPackaged) {
