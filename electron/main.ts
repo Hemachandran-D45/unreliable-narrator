@@ -1,0 +1,39 @@
+import 'dotenv/config';
+import path from 'node:path';
+import { app, BrowserWindow, session } from 'electron';
+import { bindSmartSpectraIpc } from '@smartspectra/node-sdk/main';
+
+function createWindow() {
+  const window = new BrowserWindow({
+    width: 1440,
+    height: 960,
+    minWidth: 980,
+    minHeight: 720,
+    backgroundColor: '#f5f4ed',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+
+  bindSmartSpectraIpc(window);
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const requestingUrl = details?.requestingUrl ?? webContents.getURL();
+    callback(permission === 'media' && requestingUrl.startsWith('file://'));
+  });
+
+  if (!app.isPackaged) {
+    void window.loadURL('http://127.0.0.1:5173');
+  } else {
+    void window.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+}
+
+app.whenReady().then(createWindow);
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
