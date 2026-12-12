@@ -15,11 +15,13 @@ cp .env.example .env
 npm run dev
 ```
 
+For a built local run, use `npm run build` followed by `npm start`.
+
 The briefing explains camera use and the fictional signal mechanic before the app offers the camera session. Electron grants video-only media permission to the bundled UI and the exact local dev origin. The UI shows a live camera preview, active camera state, and an end-session control.
 
 ## Signal loop
 
-- The first 15 seconds show calibration progress while the player reads the case briefing.
+- The first 15 seconds are a settling phase while the player reads the case briefing; the continue button stays disabled until it completes.
 - SmartSpectra requires longer windows for stable measurements: breathing may take about 30 seconds and HRV about 60 seconds. After 15 seconds, the game continues while it waits for enough stable samples; signal-based story cues stay inactive until pulse and breathing baselines are ready.
 - Stable pulse and breathing deltas and a stable expression-category shift can trigger one fictional reaction per evidence topic, with an eight-second cooldown.
 - HRV is shown as a supplementary signal but does not trigger dialogue.

@@ -14,7 +14,8 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      sandbox: true,
+      nodeIntegration: false,
+      sandbox: false,
     },
   });
 
@@ -32,7 +33,7 @@ function createWindow() {
     callback(permission === 'media' && cameraOnly && (requestingUrl.startsWith('file://') || isLocalDevPage));
   });
 
-  if (!app.isPackaged) {
+  if (process.argv.includes('--dev')) {
     void window.loadURL('http://127.0.0.1:5173');
   } else {
     void window.loadFile(path.join(__dirname, '../dist/index.html'));

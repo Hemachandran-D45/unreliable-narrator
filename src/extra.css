@@ -1,1 +1,2 @@
 .hrv-readout{display:flex;align-items:center;gap:6px;padding:5px 1px 2px;color:#868077;font:7px 'DM Mono',monospace;letter-spacing:.45px}.hrv-readout b{color:#b8aa92;font-size:9px}.hrv-readout small{margin-left:auto;font:7px 'DM Sans',sans-serif;letter-spacing:0;color:#6e6b64}
+.continue-story:disabled{opacity:.45;cursor:wait}

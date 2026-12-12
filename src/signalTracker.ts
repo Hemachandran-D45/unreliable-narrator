@@ -55,7 +55,7 @@ function bestExpression(sample: ExpressionSample | null): { type: number; confid
 }
 
 export class SignalTracker {
-  private startedAt = Date.now();
+  private startedAt: number;
   private pulseBaseline: number[] = [];
   private breathingBaseline: number[] = [];
   private expressionBaseline: number[] = [];
@@ -64,6 +64,10 @@ export class SignalTracker {
   private seen = { pulse: '', breathing: '', hrv: '', expression: '' };
   private baseline: { pulse: number; breathing: number; expression: number | null } | null = null;
   private lastTellAt = 0;
+
+  constructor(now = Date.now()) {
+    this.startedAt = now;
+  }
 
   restartCalibration(now = Date.now()) {
     this.startedAt = now;

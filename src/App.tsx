@@ -196,7 +196,7 @@ export default function App() {
     ? reactionLines[activeTell.kind].replace('{topic}', currentTopic.short.toLowerCase())
     : currentTopic.alibi;
   const calibrationLabel = signals.phase === 'calibrating'
-    ? 'CALIBRATING · 15 SECOND BASELINE'
+    ? '15-SECOND SETTLING PHASE'
     : signals.phase === 'settling' ? 'WAITING FOR STABLE SIGNALS' : 'SIGNAL CUES LIVE';
 
   return (
@@ -234,7 +234,7 @@ export default function App() {
             <div className="scene-topline"><div className="scene-label"><span className="rec-dot" /> LIVE INTERROGATION <span className="scene-divider">/</span> {mode === 'calibrating' ? 'TAKING YOUR BASELINE' : 'FIVE EVIDENCE TOPICS'}</div><div className="clock"><Clock3 size={14} /> {mode === 'interrogation' ? clock : '05:00'}</div></div>
             <div className="scene-art"><div className="blind-lines" /><div className="table-lamp"><div className="lamp-shade" /><div className="lamp-stem" /><div className="lamp-pool" /></div><div className="mara-shadow"><div className="mara-head" /><div className="mara-body" /><div className="mara-coat" /></div><span className="scene-caption">INTERROGATION ROOM 2 · 01:13 AM</span><div className="rain-pane" /></div>
             {mode === 'calibrating' ? (
-              <div className="calibration-card"><div className="calibration-heading"><Activity size={17} /><div><strong>Let the room settle.</strong><span>We’re establishing a session-only signal baseline.</span></div><b>{signals.progress}%</b></div><div className="progress-track"><i style={{ width: `${signals.progress}%` }} /></div><div className="calibration-state"><span>{calibrationLabel}</span><small>{signals.phase === 'settling' ? 'SmartSpectra needs more stable samples before narrative cues can activate. You can begin reading the case while it settles.' : 'Pulse, breathing, and expression samples are collected only for this scene.'}</small></div><button className="continue-story" onClick={() => setMode('interrogation')}>Continue to the first question <ChevronRight size={15} /></button></div>
+              <div className="calibration-card"><div className="calibration-heading"><Activity size={17} /><div><strong>Let the room settle.</strong><span>We’re establishing a session-only signal baseline.</span></div><b>{signals.progress}%</b></div><div className="progress-track"><i style={{ width: `${signals.progress}%` }} /></div><div className="calibration-state"><span>{calibrationLabel}</span><small>{signals.phase === 'settling' ? 'SmartSpectra needs more stable samples before narrative cues can activate. You can begin reading the case while it settles.' : 'Pulse, breathing, and expression samples are collected only for this scene.'}</small></div><button className="continue-story" disabled={signals.progress < 100} onClick={() => setMode('interrogation')}>{signals.progress < 100 ? 'Reading the case briefing…' : 'Continue to the first question'} <ChevronRight size={15} /></button></div>
             ) : (
               <div className={`dialogue-card ${activeTell ? 'glitching' : ''}`} key={`${currentTopic.id}-${activeTell?.id ?? 'base'}`}>
                 <div className="speaker-line"><span className="speaker-mark">MV</span><span>MARA VOSS</span>{activeTell && <b><Sparkles size={12} /> SIGNAL CUE · FICTION</b>}</div>
