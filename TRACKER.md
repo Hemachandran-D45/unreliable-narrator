@@ -12,7 +12,9 @@
 - [x] Prepare the DEV submission template draft and demo shot list.
 - [x] Fix the built-app launch path and successfully launch the Electron window after installing its desktop runtime.
 - [x] Fix the sandboxed SmartSpectra preload resolution; preserve context isolation and keep renderer Node integration disabled.
-- [ ] Run with a real webcam and API key; verify signal timing, narrative cue, stop, and clear behavior.
+- [x] Start a real webcam session with the API key; confirm the SDK reaches capture, then record the `SUSTAINED_LOW_FRAME_RATE` failure at reported 30 FPS / 640×480.
+- [x] Reduce capture resolution and requested metrics, add local camera FPS/resolution diagnostics, and pass the production build plus all four signal-tracker tests.
+- [ ] Verify live signal readings, narrative cue, stop, and clear behavior after the SDK frame-rate issue is resolved; the reduced-metric retry was interrupted before its result could be checked.
 - [ ] Review the UI at demo resolution and capture a screenshot; the current desktop automation exposed the Electron window chrome but not its page accessibility tree.
 - [ ] Create/publish a public GitHub repo, record the demo, and publish the DEV post before 2026-12-27 11:59 PM PST.
 

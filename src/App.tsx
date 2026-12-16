@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SmartSpectraSDK, breathingMetrics, cardioMetrics, faceMetrics } from '@smartspectra/node-sdk/renderer';
+import { SmartSpectraSDK, MetricType } from '@smartspectra/node-sdk/renderer';
 import { decodeMetrics } from '@smartspectra/node-sdk/messages';
 import { Activity, AlertTriangle, BookOpen, Camera, Check, ChevronRight, Clock3, Eye, Fingerprint, LockKeyhole, Pause, Play, RotateCcw, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { SignalTracker, type SignalSnapshot, type SmartMetrics } from './signalTracker';
@@ -101,14 +101,26 @@ export default function App() {
     try {
       const sdk = new SmartSpectraSDK({
         apiKey: window.narratorConfig.apiKey,
-        requestedMetrics: [...cardioMetrics, ...breathingMetrics, ...faceMetrics],
+        requestedMetrics: [MetricType.PULSE_RATE, MetricType.BREATHING_RATE, MetricType.HRV, MetricType.EXPRESSIONS],
         enableTelemetry: false,
       });
       sdkRef.current = sdk;
-      sdk.on('streamAvailable', (stream) => {
-        streamRef.current = stream;
-        if (videoRef.current) videoRef.current.srcObject = stream;
+      const cameraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 30 },
+        },
       });
+      streamRef.current = cameraStream;
+      sdk.useMediaStream(cameraStream);
+      const cameraSettings = cameraStream.getVideoTracks()[0]?.getSettings();
+      const cameraFps = cameraSettings?.frameRate;
+      if (cameraFps && cameraFps < 25) {
+        setSensorGuidance(`Camera reports ${Math.round(cameraFps)} FPS. SmartSpectra needs about 25 FPS; improve lighting or reduce camera load, then retry.`);
+      }
+      if (videoRef.current) videoRef.current.srcObject = cameraStream;
       sdk.on('validationStatus', (_code, _timestamp, guidance) => {
         if (guidance) setSensorGuidance(guidance);
       });
@@ -120,7 +132,10 @@ export default function App() {
         if (snapshot.tell && modeRef.current === 'interrogation') handleTell(snapshot.tell);
       });
       sdk.on('error', (_code, message, retryable) => {
-        void failSession(`${message}${retryable ? ' You can try again.' : ''}`);
+        const cameraDetails = cameraSettings
+          ? ` Camera input: ${cameraFps ? Math.round(cameraFps) : 'unknown'} FPS at ${cameraSettings.width ?? '?'}×${cameraSettings.height ?? '?'}.`
+          : ' Camera input details were unavailable.';
+        void failSession(`${message}${cameraDetails}${retryable ? ' You can try again.' : ''}`);
       });
       await sdk.start();
     } catch (cause) {
