@@ -5,13 +5,14 @@
   "description": "A consent-first, signal-responsive noir mystery powered by SmartSpectra",
   "main": "dist-electron/main.js",
   "scripts": {
+    "postinstall": "node scripts/patch-esbuild.js",
     "dev": "concurrently -k \"npm:dev:ui\" \"npm:dev:electron\"",
     "dev:ui": "vite --host 127.0.0.1",
-    "dev:electron": "npm run build:electron && wait-on tcp:127.0.0.1:5173 && electron . --dev",
+    "dev:electron": "npm run build:electron && wait-on tcp:127.0.0.1:5173 && node scripts/run-electron.mjs --dev",
     "build:electron": "tsc -p tsconfig.electron.json",
     "build": "npm run build:electron && vite build",
     "test": "tsx --test src/signalTracker.test.ts",
-    "start": "electron ."
+    "start": "node scripts/run-electron.mjs"
   },
   "dependencies": {
     "@smartspectra/node-sdk": "^3.5.0",

@@ -1,7 +1,11 @@
 node_modules/
 dist/
 dist-electron/
+electron-local-dist/
+.chrome-profile/
+.tmp/
 .env
 .env.*
 !.env.example
 *.log
+SmartSpectra.*.log.*

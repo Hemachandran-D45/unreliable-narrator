@@ -1,43 +1,52 @@
 # DEV Submission Draft — Unreliable Narrator
 
-**Status:** draft only. Do not publish until the public repository URL and a real live-camera demo video are ready, and the SDK behavior has been verified with the submitter's own key and camera.
+**Status:** ready for final live-camera demo video + public repo URL.
+**Deadline:** December 27, 2026 11:59 PM PT (`#presagechallenge`)
 
-**Suggested title:** Unreliable Narrator: A Noir Interrogation That Rewrites Its Clues
+**Suggested title:** Unreliable Narrator: A Noir Interrogation That Gaslights You Using Your Own Pulse
 
 ## What I Built
 
-Unreliable Narrator is a short, one-suspect noir interrogation built with Electron, React, and the Presage SmartSpectra SDK. Across five evidence topics, stable changes in live camera-derived signals can interrupt Mara Voss's dialogue and rewrite a clue in the player's notebook.
+**Unreliable Narrator** is a tight, 5-minute noir interrogation game built with Electron, React, and the **Presage SmartSpectra SDK**. You question one prime suspect—**Mara Voss**—across five evidence topics.
 
-The narrator is meant to be unreliable. The game cannot know what a player feels, thinks, or whether they are truthful. Signal-triggered accusations are scripted fiction, not an assessment.
+Instead of pretending to build a lie detector, this game turns physiological sensing into the *literary twist*: the narrator is **unreliable by design**. When your live pulse, breathing rate, or facial expression shifts away from your session baseline, Mara immediately breaks script on that exact topic and your case notebook visibly glitches—crossing out the neutral clue and rewriting it to lean guilty.
+
+When you call the verdict (**Charge Mara Voss**, **Clear Mara Voss**, or **Confront the Narrator**), the game reveals a side-by-side **Case Debrief** showing every clean vs. corrupted note so you can see exactly how uncertain evidence got warped mid-scene.
 
 ## Demo
 
-<!-- Replace with a public demo video URL after recording a real camera session. Show consent, the active-camera indicator, stable signal data, a sensor-triggered fictional reaction, the rewritten clue, and ending the session. -->
-
+<!-- Replace with a public 60–90s video URL after recording a real webcam session -->
 Demo video: **TODO — record and add public link**
+
+Recommended 75-second demo shot list:
+1. **0:00–0:10** Briefing + explicit consent screen (`enableTelemetry: false`, fictional effect disclaimer).
+2. **0:10–0:25** 15-second baseline phase with live camera preview and `CAMERA ACTIVE` indicator.
+3. **0:25–0:50** Interrogation: question topics, watch live Δ Pulse / Δ Breathing / Expression update, catch a **live signal shift** trigger Mara's topic-specific script break and strike through / rewrite the clue as `COMPROMISED`.
+4. **0:50–1:05** Show room tension escalating across multiple clues, then pick **Confront the Narrator** (or Charge Mara) to reveal the side-by-side debrief audit.
+5. **1:05–1:15** Show `CAMERA OFF` + memory cleared confirmation.
 
 ## Code
 
-<!-- Replace with the standalone public repository URL after publishing it. -->
-
+<!-- Replace with public standalone GitHub URL -->
 Code repository: **TODO — publish repository and add URL**
 
-To run locally, install Node.js 20+ and npm, set `SMARTSPECTRA_API_KEY` in `.env`, run `npm install`, then `npm run dev`. See the repository README for details.
+Run locally: install Node.js 20+ and npm, copy `.env.example` to `.env` with your `SMARTSPECTRA_API_KEY`, run `npm install`, then `npm run dev` (or `npm run build && npm start`).
 
 ## How It Responds to Human Signals
 
-SmartSpectra streams pulse, breathing rate, HRV, and facial-expression classifications into a local signal tracker. The first 15 seconds are a settling period; story cues wait for enough stable, confident pulse and breathing samples. A within-session signal change can trigger one scripted line and rewrite the current fictional clue. HRV is displayed as supplementary context and does not trigger dialogue. The app does not use an LLM and does not send biometrics to a narrative service.
+- **Baseline (first 15s):** Collects stable, confidence-gated `PULSE_RATE`, `BREATHING_RATE`, and (when authorized for the API key) `EXPRESSIONS` samples via `@smartspectra/node-sdk` in the Electron main process, with automatic fallback to pulse + breathing if expressions are not authorized.
+- **Trigger thresholds:** Each topic can be flagged **`COMPROMISED`** once (8-second cooldown) when pulse rises `≥ +7 bpm`, breathing shifts `≥ ±3.5 /min`, or the dominant confident expression changes from baseline.
+- **No LLM egress:** All dialogue interruptions and notebook rewrites are local scripted branches.
+- **Preview & transparency:** A scripted **Demo cue** button is available to preview the mechanic without a live trigger and is explicitly stamped `DEMO` rather than `COMPROMISED`.
 
 ## Prize Categories
 
-Best Game or Interactive Experience.
+- Best Overall Human-Sensing App
+- Best Game or Interactive Experience
 
 ## Consent and Data Handling
 
-Camera use and the signal-responsive fictional mechanic are explained before the player opts in. The camera starts only after consent and the player opens the case. The app processes the live stream through SmartSpectra and does not record or save video. Signals, baselines, and clue changes are held in memory only and cleared when the player ends the case. SmartSpectra SDK telemetry is explicitly disabled with `enableTelemetry: false`. The SDK still needs network access to validate the API key and subscription. No readings are sent to an LLM or other story service.
-
-The dialogue may make fictional accusations, but the app does not claim to detect emotions, bias, deception, intent, or truthfulness. SmartSpectra signals are used for general informational interaction, not medical diagnosis or treatment.
-
-## Agent Session (optional)
-
-<!-- Add the Codex chat link only if the submission form requests it and the submitter chooses to share it. -->
+- Camera capture starts only after checking the consent box and clicking **Open the case**.
+- No video, biometric readings, or baselines are recorded or persisted. Raw readings, baselines, and frames stay strictly in memory and are cleared immediately when the session ends or reaches the debrief screen.
+- SmartSpectra SDK telemetry is explicitly disabled (`enableTelemetry: false`). The SDK still requires network access to validate the API key and subscription.
+- All accusations are scripted fiction. Physiological shifts cannot detect emotions, bias, deception, intent, or truthfulness, and SmartSpectra signals are not used for medical diagnosis or treatment.

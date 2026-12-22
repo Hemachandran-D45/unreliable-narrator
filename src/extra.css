@@ -1,2 +1,319 @@
-.hrv-readout{display:flex;align-items:center;gap:6px;padding:5px 1px 2px;color:#868077;font:7px 'DM Mono',monospace;letter-spacing:.45px}.hrv-readout b{color:#b8aa92;font-size:9px}.hrv-readout small{margin-left:auto;font:7px 'DM Sans',sans-serif;letter-spacing:0;color:#6e6b64}
-.continue-story:disabled{opacity:.45;cursor:wait}
+/* Typography fallbacks & polish so the noir aesthetic holds offline under strict CSP */
+:root {
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-mono: 'DM Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+}
+
+.briefing-copy h1,
+.ended-screen h1,
+.briefing-lede,
+.suspect-card strong,
+.suspect-mark,
+.calibration-heading strong,
+.dialogue-text,
+.ended-screen > p {
+  font-family: var(--font-serif);
+}
+
+.game-brand,
+.brand-glyph,
+.case-meta,
+.camera-state,
+.eyebrow,
+.suspect-monogram,
+.suspect-card span:first-child,
+.start-button,
+.art-stamp,
+.art-credit,
+.scene-topline,
+.scene-caption,
+.calibration-heading > b,
+.calibration-state span,
+.continue-story,
+.speaker-line,
+.topic-heading,
+.topic-number,
+.altered-tag,
+.panel-top small,
+.signal-pill,
+.reading > span,
+.reading strong,
+.reading em,
+.expression-readout > b,
+.camera-preview-frame > span,
+.end-button,
+.demo-trigger,
+.notebook-header > div,
+.notebook-header small,
+.note-entry > span,
+.privacy-details summary,
+.case-footer {
+  font-family: var(--font-mono);
+}
+
+.hrv-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 1px 2px;
+  color: #868077;
+  font: 7px var(--font-mono);
+  letter-spacing: 0.45px;
+}
+
+.hrv-readout b {
+  color: #b8aa92;
+  font-size: 9px;
+}
+
+.hrv-readout small {
+  margin-left: auto;
+  font: 7px var(--font-sans);
+  letter-spacing: 0;
+  color: #6e6b64;
+}
+
+.continue-story:disabled,
+.demo-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.clock.urgent {
+  color: #e07b62;
+  animation: pulse-urgent 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-urgent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Escalating room tension as clues get compromised (0 -> 5) */
+.tension-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(120, 42, 30, 0) 100%);
+  transition: background 0.6s ease;
+}
+
+.scene-art.tension-1 .tension-vignette {
+  background: radial-gradient(circle at 50% 45%, transparent 46%, rgba(120, 42, 30, 0.14) 100%);
+}
+.scene-art.tension-2 .tension-vignette {
+  background: radial-gradient(circle at 50% 45%, transparent 40%, rgba(125, 38, 28, 0.24) 100%);
+}
+.scene-art.tension-3 .tension-vignette {
+  background: radial-gradient(circle at 50% 45%, transparent 34%, rgba(130, 34, 24, 0.34) 100%);
+}
+.scene-art.tension-4 .tension-vignette {
+  background: radial-gradient(circle at 50% 45%, transparent 30%, rgba(138, 30, 20, 0.44) 100%);
+}
+.scene-art.tension-5 .tension-vignette {
+  background: radial-gradient(circle at 50% 45%, transparent 25%, rgba(145, 26, 18, 0.54) 100%);
+}
+
+.noir-shell[data-corruption='3'] .lamp-shade,
+.noir-shell[data-corruption='4'] .lamp-shade,
+.noir-shell[data-corruption='5'] .lamp-shade {
+  filter: drop-shadow(0 0 18px #c46a4a99);
+}
+
+.note-copy {
+  flex: 1;
+  min-width: 0;
+  padding-right: 54px;
+}
+
+.note-entry.corrupted,
+.topic-button.corrupted {
+  border-color: #8c4d3e55;
+  background: #4e2b2420;
+}
+
+.fiction-note span {
+  flex: 1;
+}
+
+/* Verdict bar inside interrogation */
+.verdict-bar {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff12;
+}
+
+.verdict-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b59a74;
+  font: 8px var(--font-mono);
+  letter-spacing: 1px;
+  margin-bottom: 7px;
+}
+
+.verdict-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.verdict-btn {
+  min-height: 31px;
+  padding: 5px 8px;
+  border: 1px solid #ffffff1c;
+  background: #ffffff05;
+  color: #cfc7ba;
+  font: 8.5px var(--font-mono);
+  letter-spacing: 0.3px;
+  transition: all 0.15s ease;
+}
+
+.verdict-btn:hover {
+  border-color: #a9865c;
+  background: #4b39282e;
+  color: #f0d7b4;
+}
+
+.verdict-btn.highlight {
+  border-color: #9e754a;
+  color: #e4c496;
+  background: #7c583324;
+}
+
+.verdict-btn.highlight:hover {
+  background: #9d7853;
+  color: #141414;
+}
+
+/* Debrief / ending reveal */
+.ended-screen {
+  max-width: 760px;
+}
+
+.debrief-panel {
+  text-align: left;
+  border: 1px solid #ffffff18;
+  background: #17191a;
+  margin: 0 auto 18px;
+}
+
+.debrief-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 15px;
+  border-bottom: 1px solid #ffffff12;
+  color: #c7ad88;
+  font: 9px var(--font-mono);
+  letter-spacing: 1px;
+}
+
+.debrief-header small {
+  color: #c98667;
+  font: 8px var(--font-mono);
+}
+
+.debrief-list {
+  padding: 4px 15px;
+}
+
+.debrief-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 9px 0;
+  border-bottom: 1px solid #ffffff0d;
+}
+
+.debrief-row:last-child {
+  border-bottom: 0;
+}
+
+.debrief-row.compromised {
+  background: linear-gradient(90deg, #8d514a18, transparent);
+  margin: 0 -15px;
+  padding: 9px 15px;
+}
+
+.debrief-num {
+  color: #8f7756;
+  font: 9px var(--font-mono);
+  margin-top: 2px;
+}
+
+.debrief-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.debrief-content strong {
+  display: block;
+  font: 500 12px var(--font-serif);
+  color: #e4dccf;
+  margin-bottom: 3px;
+}
+
+.debrief-content p {
+  margin: 0;
+  font: 10.5px/1.45 var(--font-sans);
+}
+
+.debrief-clean {
+  color: #9b9589;
+}
+
+.debrief-old {
+  color: #84746b;
+  text-decoration: line-through;
+  text-decoration-color: #b86250aa;
+}
+
+.debrief-new {
+  color: #ebbda0;
+  margin-top: 2px !important;
+}
+
+.debrief-badge {
+  flex-shrink: 0;
+  font: 7px var(--font-mono);
+  letter-spacing: 0.7px;
+  padding: 3px 6px;
+  border: 1px solid #59694f;
+  color: #9eb48d;
+  margin-top: 2px;
+}
+
+.debrief-badge.bad {
+  border-color: #9b5a46;
+  color: #e09576;
+  background: #612c222e;
+}
+
+.debrief-moral {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 15px;
+  border-top: 1px solid #ffffff12;
+  background: #141516;
+  color: #c2b39c;
+  font: 10.5px/1.5 var(--font-sans);
+}
+
+.cleared-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 auto 20px;
+  padding: 7px 12px;
+  border: 1px solid #ffffff14;
+  background: #141617;
+  color: #9c968b;
+  font: 8.5px var(--font-mono);
+  letter-spacing: 0.5px;
+}
