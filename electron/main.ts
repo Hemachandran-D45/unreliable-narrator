@@ -71,14 +71,19 @@ process.on('message', msg => {
 });
 
 function startNative(pulseOnly: boolean) {
-  if (!process.send || !process.env.SMARTSPECTRA_API_KEY) throw Error('Use npm start and configure your SmartSpectra key.');
+  if (!process.send || !process.connected || !process.env.SMARTSPECTRA_API_KEY) throw Error('Use npm start and configure your SmartSpectra key.');
   nativeActive = true;
   lastFrame = Date.now();
   watchdog = setInterval(() => {
     if (Date.now() - lastFrame > 20000)
       forward('narrator:error', {message: 'No camera frames received. Check the shutter or select another input.'});
   }, 1000);
-  process.send(pulseOnly ? 'pulse' : 'capture');
+  process.send(pulseOnly ? 'pulse' : 'capture', (error) => {
+    if (!error || !nativeActive) return;
+    nativeActive = false;
+    clearInterval(watchdog);
+    forward('narrator:error', {message: 'The camera launcher disconnected. Close the game and reopen it with npm start.'});
+  });
   forward('narrator:capabilities', {pulse:true, breathing:!pulseOnly, expressions:false});
   return {ok:true, expressions:false};
 }
@@ -89,7 +94,14 @@ async function stopSession(): Promise<void> {
     nativeActive = false;
     clearInterval(watchdog);
     draining = new Promise<void>(resolve => { closed = resolve; });
-    process.send?.('stop');
+    if (process.connected && process.send) {
+      process.send('stop', (error) => {
+        if (error) { closed?.(); closed = undefined; }
+      });
+    } else {
+      closed?.();
+      closed = undefined;
+    }
     return draining;
   }
   const current = session;

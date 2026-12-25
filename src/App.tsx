@@ -94,7 +94,7 @@ export default function App() {
   const [harborMotion, setHarborMotion] = useState(true);
   const [cameraOn, setCameraOn] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [device, setDevice] = useState(window.narratorSpectra.windows ? 'sdk' : '');
+  const [device, setDevice] = useState(window.narratorSpectra.windows ? 'pulse' : '');
   const nativeCanvas = useRef<HTMLCanvasElement>(null);
   const [preview, setPreview] = useState(false);
   const nativeCamera = device === 'sdk' || device === 'pulse';
@@ -303,8 +303,10 @@ export default function App() {
       if (nativeCamera) {
         trackerRef.current = new SignalTracker(Date.now(), device === 'pulse');
         sessionRef.current = true;
+        setSensorGuidance('Opening the SmartSpectra camera. Keep the shutter open.');
         const result = await window.narratorSpectra.startSession(true, device === 'pulse');
-        if (token === attempt.current && !result.ok) await failSession(result.message);
+        if (token !== attempt.current) return;
+        if (!result.ok) await failSession(result.message);
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -501,12 +503,12 @@ export default function App() {
                 />
                 <span>I understand this is a fictional effect and I choose to use my camera for this scene.</span>
               </label>
-              {consented && <select aria-label="Camera" value={device} onChange={e => setDevice(e.target.value)}>
+              <select aria-label="Camera and signal mode" value={device} onChange={e => setDevice(e.target.value)}>
                 {window.narratorSpectra.windows && <option value="sdk">SmartSpectra - first camera (pulse and breathing)</option>}
                 {window.narratorSpectra.windows && <option value="pulse">SmartSpectra - pulse only (face in frame)</option>}
                 <option value="">Electron - system default camera</option>
                 {devices.map((d,i) => d.deviceId && <option key={d.deviceId} value={d.deviceId}>{d.label || 'Camera ' + (i+1)}</option>)}
-              </select>}
+              </select>
               {error && <p className="error-copy" role="alert">{error}</p>}
               <button className="start-button" disabled={!consented} onClick={() => void beginCase()}>
                 <Camera size={16} /> Open the case <ChevronRight size={17} />
@@ -600,7 +602,7 @@ export default function App() {
           </button>
         </section>
       ) : (
-        <section className="interrogation-layout" id="case" data-view={preview ? 'rehearsal' : centered ? 'center' : 'right'} data-phase={mode}>
+        <section className="interrogation-layout" id="case" data-camera-profile={preview ? 'off' : device === 'pulse' ? 'pulse-only' : 'full'} data-view={preview ? 'rehearsal' : centered ? 'center' : 'right'} data-phase={mode}>
           <div className="scene-column">
             <h2 className="case-heading">{mode === 'calibrating' ? 'Take your seat' : 'The interrogation'}</h2>
             <div className="scene-topline">

@@ -3,7 +3,8 @@ const { setTimeout: pause } = require('node:timers/promises');
 const live = process.argv.includes('--live');
 const manualConsent = live && process.argv.includes('--manual-consent');
 let success = false;
-const deadline = setTimeout(() => app.exit(2), manualConsent ? 180000 : 125000);
+const consentWaitMs = manualConsent ? 180000 : 0;
+const deadline = setTimeout(() => app.exit(2), consentWaitMs + 125000);
 app.once('browser-window-created', (_, win) => {
   const page = win.webContents;
   page.once('did-finish-load', async () => {
@@ -24,7 +25,10 @@ app.once('browser-window-created', (_, win) => {
         if (manualConsent) {
           win.focus();
           console.log('Waiting for participant to consent and open the case');
-          await wait('.camera-state.active', 60000);
+          await wait('.interrogation-layout', consentWaitMs);
+          console.log('Open the case accepted');
+          await wait('.interrogation-layout[data-camera-profile="pulse-only"]');
+          await wait('.camera-state.active', 24000);
         } else {
           await click('input[type=checkbox]');
           await wait('.start-button:enabled');
