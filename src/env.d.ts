@@ -10,28 +10,21 @@ export type NarratorCapabilities = {
   expressions: boolean;
 };
 
-export type NarratorFrame = {
-  buffer: Uint8Array;
-  width: number;
-  height: number;
-  stride: number;
-  pixelFormat: number;
-  timestampUs: number;
-};
-
 export type NarratorChannel =
+  | 'narrator:preview'
   | 'narrator:metrics'
   | 'narrator:validation'
   | 'narrator:error'
   | 'narrator:status'
-  | 'narrator:frame'
   | 'narrator:ended'
   | 'narrator:capabilities';
 
 declare global {
   interface Window {
     narratorSpectra: {
-      startSession: () => Promise<NarratorSessionResult>;
+      input: (pixels: Uint8Array, timestamp: number) => Promise<boolean>;
+      windows: boolean;
+      startSession: (native?: boolean, pulseOnly?: boolean) => Promise<NarratorSessionResult>;
       stopSession: () => Promise<{ ok: true }>;
       on: (channel: NarratorChannel, callback: (payload: unknown) => void) => () => void;
     };

@@ -37,6 +37,7 @@ export type TellDetail = {
 };
 
 export type SignalSnapshot = {
+  fresh: boolean;
   phase: 'calibrating' | 'settling' | 'monitoring';
   progress: number;
   pulse: number | null;
@@ -110,10 +111,35 @@ export class SignalTracker {
     hrv: null,
     expression: null,
   };
-  private baseline: { pulse: number; breathing: number; expression: number | null } | null = null;
+  private baseline: { pulse: number; breathing: number | null; expression: number | null } | null = null;
   private lastTellAt = 0;
+  private pending = new Map<TellKind, { direction: number; at: number }>();
+  private latched = new Set<TellKind>();
 
-  constructor(now = Date.now()) {
+  changeTopic() {
+    this.pending.clear();
+    this.pulseWindow = [];
+    this.breathingWindow = [];
+  }
+
+  private confirmed(kind: TellKind, fresh: boolean, direction: number, now: number) {
+    if (!fresh) return false;
+    const previous = this.pending.get(kind);
+    this.pending.delete(kind);
+    if (!direction) {
+      this.latched.delete(kind);
+      return false;
+    }
+    if (this.latched.has(kind) || now - this.lastTellAt < TELL_COOLDOWN_MS) return false;
+    if (previous?.direction === direction && now - previous.at <= 5000) {
+      this.latched.add(kind);
+      return true;
+    }
+    this.pending.set(kind, { direction, at: now });
+    return false;
+  }
+
+  constructor(now = Date.now(), private readonly pulseOnly = false) {
     this.startedAt = now;
   }
 
@@ -127,13 +153,15 @@ export class SignalTracker {
     this.seen = { pulse: null, breathing: null, hrv: null, expression: null };
     this.baseline = null;
     this.lastTellAt = 0;
+    this.pending.clear();
+    this.latched.clear();
   }
 
   ingest(metrics: SmartMetrics, now = Date.now()): SignalSnapshot {
     const pulseSample = latest(metrics.cardio?.pulseRate);
-    const breathingSample = latest(metrics.breathing?.rate);
+    const breathingSample = this.pulseOnly ? null : latest(metrics.breathing?.rate);
     const hrvSample = latest(metrics.cardio?.hrv);
-    const expressionSample = latest(metrics.face?.expression);
+    const expressionSample = this.pulseOnly ? null : latest(metrics.face?.expression);
 
     const pulse = pulseSample?.stable && (pulseSample.confidence ?? 0) >= 40 && typeof pulseSample.value === 'number'
       ? pulseSample.value
@@ -146,15 +174,19 @@ export class SignalTracker {
       : null;
     const expression = bestExpression(expressionSample);
 
-    if (pulse !== null && this.isNewSample('pulse', pulseSample)) {
+    const freshPulse = this.isNewSample('pulse', pulseSample);
+    const freshBreath = this.isNewSample('breathing', breathingSample);
+    const freshFace = this.isNewSample('expression', expressionSample);
+    const monitoring = Boolean(this.baseline);
+    if (pulse !== null && freshPulse) {
       if (!this.baseline) this.pulseBaseline.push(pulse);
       else this.push(this.pulseWindow, pulse);
     }
-    if (breathing !== null && this.isNewSample('breathing', breathingSample)) {
+    if (breathing !== null && freshBreath) {
       if (!this.baseline) this.breathingBaseline.push(breathing);
       else this.push(this.breathingWindow, breathing);
     }
-    if (expression && this.isNewSample('expression', expressionSample)) {
+    if (expression && freshFace) {
       if (!this.baseline) this.expressionBaseline.push(expression.type);
     }
     if (hrvSample) {
@@ -166,11 +198,11 @@ export class SignalTracker {
       !this.baseline
       && elapsed >= CALIBRATION_MS
       && this.pulseBaseline.length >= MIN_BASELINE_SAMPLES
-      && this.breathingBaseline.length >= MIN_BASELINE_SAMPLES
+      && (this.pulseOnly || this.breathingBaseline.length >= MIN_BASELINE_SAMPLES)
     ) {
       this.baseline = {
         pulse: average(this.pulseBaseline)!,
-        breathing: average(this.breathingBaseline)!,
+        breathing: average(this.breathingBaseline),
         expression: this.mode(this.expressionBaseline),
       };
     }
@@ -178,7 +210,7 @@ export class SignalTracker {
     const pulseCurrent = this.baseline ? average(this.pulseWindow) ?? pulse : pulse;
     const breathingCurrent = this.baseline ? average(this.breathingWindow) ?? breathing : breathing;
     const pulseDelta = pulseCurrent !== null && this.baseline ? pulseCurrent - this.baseline.pulse : null;
-    const breathingDelta = breathingCurrent !== null && this.baseline ? breathingCurrent - this.baseline.breathing : null;
+    const breathingDelta = breathingCurrent !== null && this.baseline?.breathing != null ? breathingCurrent - this.baseline.breathing : null;
     const expressionShift = Boolean(
       expression
       && this.baseline?.expression !== null
@@ -189,38 +221,30 @@ export class SignalTracker {
     let tell: TellKind | null = null;
     let tellDetail: TellDetail | null = null;
 
-    if (this.baseline && now - this.lastTellAt >= TELL_COOLDOWN_MS) {
-      if (pulseDelta !== null && pulseDelta >= PULSE_TELL_THRESHOLD && pulseCurrent !== null) {
-        tell = 'pulse';
-        tellDetail = {
-          kind: 'pulse',
-          summary: `Pulse ${formatSigned(pulseDelta, 0)} bpm vs baseline`,
-          current: Math.round(pulseCurrent),
-          baseline: Math.round(this.baseline.pulse),
-          delta: `${formatSigned(pulseDelta, 0)} bpm`,
-        };
-      } else if (breathingDelta !== null && Math.abs(breathingDelta) >= BREATHING_TELL_THRESHOLD && breathingCurrent !== null) {
-        tell = 'breathing';
-        tellDetail = {
-          kind: 'breathing',
-          summary: `Breathing ${formatSigned(breathingDelta, 1)} /min vs baseline`,
-          current: Number(breathingCurrent.toFixed(1)),
-          baseline: Number(this.baseline.breathing.toFixed(1)),
-          delta: `${formatSigned(breathingDelta, 1)} /min`,
-        };
-      } else if (expressionShift && expression && this.baseline.expression !== null) {
-        const fromLabel = EXPRESSION_LABELS[this.baseline.expression] ?? 'Baseline';
-        const toLabel = EXPRESSION_LABELS[expression.type] ?? 'Shift';
-        tell = 'expression';
-        tellDetail = {
-          kind: 'expression',
-          summary: `Expression shift: ${fromLabel} → ${toLabel}`,
-          current: toLabel,
-          baseline: fromLabel,
-          delta: `${Math.round(expression.confidence)}% conf.`,
-        };
+    if (this.baseline && monitoring) {
+      const base = this.baseline;
+      const breathChange = breathing === null || base.breathing === null ? 0 : breathing - base.breathing;
+      const up = this.confirmed('pulse', freshPulse,
+        pulse !== null && pulse - base.pulse >= PULSE_TELL_THRESHOLD ? 1 : 0, now);
+      const breath = this.confirmed('breathing', freshBreath,
+        Math.abs(breathChange) >= BREATHING_TELL_THRESHOLD ? Math.sign(breathChange) : 0, now);
+      const face = this.confirmed('expression', freshFace, expressionShift && expression ? expression.type : 0, now);
+      if (up && pulse !== null) {
+        const delta = formatSigned(pulse - base.pulse) + ' bpm';
+        tellDetail = { kind: 'pulse', current: pulse, baseline: base.pulse, delta, summary: 'Pulse ' + delta + ' vs baseline' };
+      } else if (breath && breathing !== null && base.breathing !== null) {
+        const delta = formatSigned(breathChange, 1) + ' /min';
+        tellDetail = { kind: 'breathing', current: breathing, baseline: base.breathing, delta, summary: 'Breathing ' + delta + ' vs baseline' };
+      } else if (face && expression && base.expression !== null) {
+        const baseline = EXPRESSION_LABELS[base.expression];
+        const current = EXPRESSION_LABELS[expression.type];
+        tellDetail = { kind: 'expression', current, baseline, delta: expression.confidence + '%', summary: 'Expression shift: ' + baseline + ' → ' + current };
       }
-      if (tell) this.lastTellAt = now;
+      if (tellDetail) {
+        tell = tellDetail.kind;
+        this.lastTellAt = now;
+        this.pending.clear();
+      }
     }
 
     const phase: SignalSnapshot['phase'] = this.baseline
@@ -229,6 +253,7 @@ export class SignalTracker {
 
     return {
       phase,
+      fresh: (freshPulse && pulse !== null) || (freshBreath && breathing !== null) || (freshFace && !!expression),
       progress: Math.min(100, Math.round((elapsed / CALIBRATION_MS) * 100)),
       pulse: pulseCurrent,
       pulseDelta,
@@ -270,7 +295,8 @@ export class SignalTracker {
     if (!sample) return false;
     if (sample.timestamp === undefined || sample.timestamp === null) return true;
     const key = String(sample.timestamp);
-    if (key === this.seen[channel]) return false;
+    const prior = this.seen[channel];
+    if (prior !== null && (key === prior || Number(key) < Number(prior))) return false;
     this.seen[channel] = key;
     return true;
   }

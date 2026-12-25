@@ -32,48 +32,36 @@ npx tsc --noEmit
 npm run build:electron
 ```
 
-### Windows compatibility helpers
+## Play a case
 
-- [scripts/patch-esbuild.js](scripts/patch-esbuild.js) (runs on `postinstall`) raises esbuild's transform input-spill threshold so machines whose antivirus holds scan locks on freshly written temp files do not fail `vite build` with `remove <temp>: Access is denied`. It is a no-op elsewhere.
-- [scripts/run-electron.mjs](scripts/run-electron.mjs) redirects Windows `TEMP`/`TMP` to a gitignored `.tmp/` directory because Node can write to the system temp folder even when SmartSpectra's native TLS CA writer cannot. It also clears `ELECTRON_RUN_AS_NODE`. Set `UNRELIABLE_STANDARD_ELECTRON=1` to launch Electron without `--in-process-gpu --disable-gpu --no-sandbox`.
+Choose **Rehearse the case** for a scripted walkthrough without a camera or key. Only rehearsal exposes the Demo cue. For live play, check consent, select a camera if available and open the case. Allow camera access and keep your face evenly lit.
 
-## How the signal loop works
+The 15-second timer is a minimum. SmartSpectra needs at least two stable samples per requested vital. On Windows you can select pulse only before opening the case. Keep your face and shoulders in view even in this mode. Multiple-face detection ends capture and requires fresh consent. You can question Mara while waiting. LIVE requires a baseline and recent readings. The HUD smooths up to six numeric samples. A rewrite needs two qualifying samples within five seconds, on the same topic, with pulse up at least 7 bpm, breathing changing at least 3.5/min in the same direction, or the same changed expression class. An eight-second cooldown follows a cue. Expression cues require an expression baseline and key access.
 
-1. **Consent gate:** Camera use and the fictional signal mechanic are explained before you check the consent box and open the case.
-2. **15-second settling phase:** Establishes a session-only baseline of stable pulse, breathing rate, and (if authorized) expression samples while you read the case briefing. If SmartSpectra needs longer for stable samples, questioning can begin while cues remain in `WAIT` mode.
-3. **Live interrogation (5:00):** Five evidence topics (`The Tuesday shift`, `The tide ledger`, `The brass key`, `The dock receipt`, `The 11:40 call`). Each topic reacts once (with an 8-second cooldown) if live deltas cross threshold (`+7 bpm` pulse, `±3.5 /min` breathing, or a confident expression shift from baseline).
-4. **The gaslight mechanic:**
-   - **Script break:** Topic-specific interruption from Mara tailored to the exact signal that shifted.
-   - **Notebook corruption:** The original neutral clue is visibly struck through while the biased rewrite glitches in underneath, stamped **`COMPROMISED`** (or **`DEMO`** when using the scripted preview button).
-   - **Escalating tension:** The interrogation room vignette and lamp warmth shift as 0 → 5 clues become compromised.
-5. **Verdict & Debrief:** Choose **Charge Mara Voss**, **Clear Mara Voss**, or **Confront the Narrator** to view an epilogue tailored to your choices plus a side-by-side audit of every clean vs. rewritten clue.
+When Mara interrupts, challenge one invented claim per case. A successful objection restores the original and removes that edit from the verdict count. The debrief retains both versions for comparison.
 
-## Architecture & SDK integration
+Seal one original clue before the verdict. Its follow-up appears in the debrief alongside the edits. Try the key and the receipt on different runs.
 
-- **Electron main process ([electron/main.ts](electron/main.ts)):** Owns the `SmartSpectraSDK` session (`@smartspectra/node-sdk`), selects the first discovered Windows camera by device ID at 640×480 and 30 FPS, requests `[PULSE_RATE, BREATHING_RATE, EXPRESSIONS]` with automatic fallback to `[PULSE_RATE, BREATHING_RATE]` if a key lacks expression authorization, decodes protobuf payloads via `decodeMetrics` from `@smartspectra/node-sdk/messages`, and streams throttled `videoOutput` frames (~15 FPS) over IPC.
-- **Preload bridge ([electron/preload.ts](electron/preload.ts)):** Exposes a narrow allow-listed `window.narratorSpectra` API with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
-- **Renderer ([src/App.tsx](src/App.tsx), [src/signalTracker.ts](src/signalTracker.ts), [src/story.ts](src/story.ts)):** Renders the pixel-format-aware canvas preview (`kRGB`, `kBGR`, `kRGBA`, `kBGRA`), tracks session-only baselines and cooldowns, and drives local scripted branches.
+## Capture and launch
+
+On Windows the first choice uses the first SDK webcam through a dedicated Node process. It requests pulse and breathing by default. The pulse-only option requests just pulse. The launcher sends a small in-memory preview and measurements to the game. Ending a session closes the worker, with a forced shutdown after 3.5 seconds if the native SDK stalls. If the preview is dark, check the shutter and front lighting. If SmartSpectra reports no face, center yourself in the frame.
+
+The Electron option uses the selected browser camera and sends frames through the preload bridge to SmartSpectra custom input. This option also requests expressions, with a retry without expressions on metric authorization failure. It can be unavailable if the OS denies Electron camera access. The game never switches cameras automatically after a denial.
+
+Windows uses a writable project-local .tmp folder. The standard launcher keeps sandboxing enabled. On the development Windows machine, the normal launch exited early. After building, `npm run start:compat` runs the local production files with GPU acceleration and Chromium sandboxing disabled. Only use this fallback with trusted local code.
+
+After building, run `node scripts/run-electron.mjs --check-game` to exercise rehearsal through restart. On the development Windows host, use `npm run start:compat -- --check-game` for rehearsal. Adding `--live` explicitly authorizes the automated camera check, including the consent click. It requires a person in frame and a real threshold crossing. It exits after the check or timeout.
 
 ## Consent, retention, and telemetry
 
 - The camera starts only after explicit consent and clicking **Open the case**.
-- No video, biometric readings, or baselines are recorded or persisted. Everything lives in memory and is cleared immediately when you end the case or reach the debrief.
+- No video, biometric readings, or baselines are recorded or persisted. Cleanup drops references to frames, readings and baselines. The debrief retains story edits, cue types and the sealed clue until restart.
 - SDK telemetry is explicitly disabled (`enableTelemetry: false`). SmartSpectra still requires network access to validate your API key and subscription. See the [SmartSpectra telemetry & privacy docs](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
 - No biometric data is sent to an LLM or any external narrative service.
 - Your API key stays in the gitignored `.env` file. Do not commit or distribute builds containing a personal key.
 
-## Live diagnostic script
-
-To verify your API key, camera, and live metrics outside Electron:
-
-```sh
-node scripts/signal-live-test.cjs
-```
-
 ## Submission checklist
 
-- [x] Consent gate, 15s baseline phase, 5-topic noir interrogation, topic-specific script breaks, before/after notebook corruption, verdict & debrief reveal, and session clearing.
-- [x] Signal-tracker unit tests (7/7 passing), TypeScript checks, and production build.
-- [ ] Run a live webcam session on an unrestricted machine (or with a writable `%TEMP%`) to confirm live pulse/breathing/expression triggers and preview frame orientation.
+- [ ] Verify a real camera-triggered rewrite and camera release on the demo machine.
 - [ ] Record a 60–90s demo video showing consent, live signals, a real sensor-triggered rewrite, the debrief reveal, and session clearing.
-- [ ] Publish a clean public repository (without `.env`) and submit on DEV with `#presagechallenge` before **December 27, 2026 11:59 PM PT**.
+- [ ] Submit on DEV with `#presagechallenge` before **December 27, 2026 11:59 PM PT**.

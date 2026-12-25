@@ -1,19 +1,5 @@
-/*
- * Launch Electron with safe environment defaults.
- *
- * 1. Writable TEMP/TMP fallback: on some Windows machines where %TEMP% is
- *    write-blocked (e.g. strict AV policies), SmartSpectra's native TLS pinning
- *    cannot create its temporary CA bundle file and auth/model loading fail.
- *    We probe os.tmpdir() first and only redirect to a gitignored .tmp/ folder
- *    when the system temp directory is not writable.
- * 2. GPU / sandbox flags: applied only when running on machines whose security
- *    software blocks Chromium child-process spawns (opt out with
- *    UNRELIABLE_STANDARD_ELECTRON=1).
- * 3. ELECTRON_RUN_AS_NODE: cleared so Electron always boots in runtime mode.
- */
-import { spawn } from 'node:child_process';
+import { spawn, fork } from 'node:child_process';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import electronPath from 'electron';
 
@@ -33,6 +19,7 @@ function resolveWritableTempDir() {
 
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
+
 env.ELECTRON_DISABLE_CRASHPAD = '1';
 env.ELECTRON_ENABLE_LOGGING = '1';
 
@@ -42,15 +29,48 @@ if (fallbackTemp) {
   env.TMP = fallbackTemp;
 }
 
-const extraFlags = env.UNRELIABLE_STANDARD_ELECTRON === '1'
-  ? []
-  : ['--in-process-gpu', '--disable-gpu', '--no-sandbox'];
-
 const appArgs = process.argv.slice(2);
-const child = spawn(electronPath, ['.', ...appArgs, ...extraFlags], {
-  stdio: 'inherit',
+const child = spawn(electronPath, ['.', ...appArgs], {
+  stdio: ['inherit','inherit','inherit','ipc'],
+  serialization: 'advanced',
   env,
   windowsHide: false,
+});
+
+// The standalone Node host owns native capture on Windows.
+let camera;
+let stopping = false;
+function stopCamera() {
+  if (!camera || stopping) return;
+  stopping = true;
+  const current = camera;
+  const timer = setTimeout(() => current.kill(), 3500);
+  current.once('close', () => clearTimeout(timer));
+  if (current.connected) current.send('stop', err => { if (err) current.kill(); });
+  else current.kill();
+}
+function relay(message) {
+  if (child.connected) child.send(message, err => { if (err) stopCamera(); });
+}
+child.on('disconnect', stopCamera);
+child.on('message', command => {
+  if (command === 'stop') {
+    if (camera) stopCamera();
+    else relay({kind:'closed'});
+    return;
+  }
+  if ((command !== 'capture' && command !== 'pulse') || camera || process.platform !== 'win32') return;
+  camera = fork(path.resolve('dist-electron/capture.js'), command === 'pulse' ? ['--pulse-only'] : [], {
+    env, serialization:'advanced', stdio:['ignore','ignore','ignore','ipc']
+  });
+  camera.on('message', message => { if (!stopping) relay(message); });
+  camera.on('error', stopCamera);
+  camera.once('close', () => {
+    if (appArgs.includes('--check-game')) console.log('Native camera process closed');
+    camera = undefined;
+    stopping = false;
+    relay({kind:'closed'});
+  });
 });
 
 child.on('exit', (code, signal) => {

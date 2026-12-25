@@ -4,12 +4,12 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import {
   SmartSpectraSDK,
   MetricType,
-  CameraSelection,
+  PixelFormat,
   ValidationCode,
   SmartSpectraErrorCode,
   ProcessingStatus,
 } from '@smartspectra/node-sdk';
-import { decodeMetrics } from '@smartspectra/node-sdk/messages';
+import { decodeMetrics, Metrics } from '@smartspectra/node-sdk/messages';
 
 const validationNames = Object.fromEntries(Object.entries(ValidationCode).map(([k, v]) => [v, k]));
 const errorNames = Object.fromEntries(Object.entries(SmartSpectraErrorCode).map(([k, v]) => [v, k]));
@@ -19,7 +19,8 @@ const LIGHT_METRICS = [MetricType.PULSE_RATE, MetricType.BREATHING_RATE];
 
 let session: SmartSpectraSDK | null = null;
 let sessionWindow: BrowserWindow | null = null;
-let lastFrameSentAt = 0;
+let generation = 0;
+let draining = Promise.resolve();
 let stoppingSession = false;
 let ipcRegistered = false;
 let expressionsFallbackUsed = false;
@@ -47,13 +48,57 @@ async function teardownSdk(sdk: SmartSpectraSDK): Promise<void> {
   }
 }
 
+let nativeActive = false;
+let closed: (() => void) | undefined;
+let lastFrame = 0;
+let watchdog: NodeJS.Timeout;
+process.on('message', msg => {
+  if (!msg || typeof msg !== 'object' || !('kind' in msg)) return;
+  if (msg.kind === 'closed') {
+    clearInterval(watchdog);
+    closed?.();
+    closed = undefined;
+    if (nativeActive) forward('narrator:error', {message:'Camera process ended.'});
+    nativeActive = false;
+    return;
+  }
+  if (!nativeActive || !('data' in msg) || typeof msg.kind !== 'string') return;
+  const {kind, data} = msg;
+  if (process.argv.includes('--check-game') && kind === 'validation')
+    console.log('SDK validation', (data as {code:string}).code);
+  if (kind === 'preview') lastFrame = Date.now();
+  if (['preview','metrics','validation','error'].includes(kind)) forward('narrator:' + kind, data);
+});
+
+function startNative(pulseOnly: boolean) {
+  if (!process.send || !process.env.SMARTSPECTRA_API_KEY) throw Error('Use npm start and configure your SmartSpectra key.');
+  nativeActive = true;
+  lastFrame = Date.now();
+  watchdog = setInterval(() => {
+    if (Date.now() - lastFrame > 20000)
+      forward('narrator:error', {message: 'No camera frames received. Check the shutter or select another input.'});
+  }, 1000);
+  process.send(pulseOnly ? 'pulse' : 'capture');
+  forward('narrator:capabilities', {pulse:true, breathing:!pulseOnly, expressions:false});
+  return {ok:true, expressions:false};
+}
+
 async function stopSession(): Promise<void> {
+  generation++;
+  if (nativeActive) {
+    nativeActive = false;
+    clearInterval(watchdog);
+    draining = new Promise<void>(resolve => { closed = resolve; });
+    process.send?.('stop');
+    return draining;
+  }
   const current = session;
   session = null;
-  if (!current) return;
+  if (!current) return draining;
   stoppingSession = true;
   try {
-    await teardownSdk(current);
+    draining = teardownSdk(current);
+    await draining;
   } finally {
     stoppingSession = false;
   }
@@ -84,64 +129,20 @@ async function launchSdk(apiKey: string, includeExpressions: boolean): Promise<{
   });
 
   sdk.on('validationStatus', (code, _timestampUs, hint) => {
+    if (session !== sdk) return;
     forward('narrator:validation', { code: validationNames[code] ?? code, hint });
   });
 
   sdk.on('metrics', (buffer) => {
     if (session !== sdk) return;
     try {
-      forward('narrator:metrics', decodeMetrics(buffer));
+      forward('narrator:metrics', Metrics.toObject(decodeMetrics(buffer), { longs: String }));
     } catch (err) {
       forward('narrator:error', {
         message: `Signal payload could not be decoded: ${String(err)}`,
         retryable: false,
       });
     }
-  });
-
-  sdk.on('videoOutput', (buf, width, height, stride, pixelFormat, timestampUs) => {
-    if (session !== sdk) return;
-    // Throttle to ~10 FPS and 2x-downsample large RGB/BGR frames for smooth IPC
-    // since the on-device preview panel is compact (~320px wide).
-    const now = Date.now();
-    if (now - lastFrameSentAt < 100) return;
-    lastFrameSentAt = now;
-
-    if ((pixelFormat === 0 || pixelFormat === 1) && width >= 960 && height >= 540) {
-      const outW = Math.floor(width / 2);
-      const outH = Math.floor(height / 2);
-      const outStride = outW * 3;
-      const outBuf = new Uint8Array(outH * outStride);
-      for (let y = 0; y < outH; y++) {
-        const srcRow = (y * 2) * stride;
-        const dstRow = y * outStride;
-        for (let x = 0; x < outW; x++) {
-          const srcIdx = srcRow + (x * 2) * 3;
-          const dstIdx = dstRow + x * 3;
-          outBuf[dstIdx] = buf[srcIdx];
-          outBuf[dstIdx + 1] = buf[srcIdx + 1];
-          outBuf[dstIdx + 2] = buf[srcIdx + 2];
-        }
-      }
-      forward('narrator:frame', {
-        buffer: outBuf,
-        width: outW,
-        height: outH,
-        stride: outStride,
-        pixelFormat,
-        timestampUs,
-      });
-      return;
-    }
-
-    forward('narrator:frame', {
-      buffer: new Uint8Array(buf),
-      width,
-      height,
-      stride,
-      pixelFormat,
-      timestampUs,
-    });
   });
 
   sdk.on('error', (code, message, retryable) => {
@@ -153,7 +154,10 @@ async function launchSdk(apiKey: string, includeExpressions: boolean): Promise<{
     ) {
       expressionsFallbackUsed = true;
       session = null;
-      void teardownSdk(sdk).then(async () => {
+      const token = generation;
+      draining = teardownSdk(sdk);
+      void draining.then(async () => {
+        if (generation !== token) return;
         try {
           const fallback = await launchSdk(apiKey, false);
           forward('narrator:capabilities', {
@@ -178,9 +182,7 @@ async function launchSdk(apiKey: string, includeExpressions: boolean): Promise<{
   });
 
   try {
-    const cameras = SmartSpectraSDK.availableCameras();
-    if (cameras.length === 0) throw new Error('No camera device was discovered by SmartSpectra.');
-    sdk.useCamera(CameraSelection.byId(cameras[0].id), { width: 640, height: 480, fps: 30 });
+    sdk.useCustomInput();
     sdk.start();
     // Only commit the active session reference after start() succeeds so a
     // synchronous failure never leaves the app stuck in "already running".
@@ -203,7 +205,9 @@ async function beginSession(): Promise<{ ok: true; expressions: boolean }> {
   }
 
   expressionsFallbackUsed = false;
-  lastFrameSentAt = 0;
+  const token = ++generation;
+  await draining;
+  if (token !== generation) throw new Error('Start cancelled');
 
   try {
     const result = await launchSdk(apiKey, true);
@@ -211,7 +215,7 @@ async function beginSession(): Promise<{ ok: true; expressions: boolean }> {
     return result;
   } catch (err) {
     const errorCode = (err as { code?: number } | null)?.code;
-    if (errorCode === SmartSpectraErrorCode.kMetricNotAuthorized) {
+    if (token === generation && errorCode === SmartSpectraErrorCode.kMetricNotAuthorized) {
       expressionsFallbackUsed = true;
       const fallback = await launchSdk(apiKey, false);
       forward('narrator:capabilities', { pulse: true, breathing: true, expressions: false });
@@ -225,8 +229,21 @@ function registerIpcHandlers() {
   if (ipcRegistered) return;
   ipcRegistered = true;
 
-  ipcMain.handle('narrator:startSession', async () => {
+  ipcMain.handle('narrator:input', (event, pixels: Uint8Array, timestamp: number) => {
+    if (!session || event.sender !== sessionWindow?.webContents ||
+        event.senderFrame !== event.sender.mainFrame || !(pixels instanceof Uint8Array) ||
+        pixels.length !== 640 * 480 * 4 || !Number.isSafeInteger(timestamp)) return false;
+    return session.sendFrame(pixels, 640, 480, 640 * 4, PixelFormat.kRGBA, timestamp);
+  });
+
+  ipcMain.handle('narrator:startSession', async (event, native: boolean, pulseOnly: boolean) => {
+    if (event.sender !== sessionWindow?.webContents || event.senderFrame !== event.sender.mainFrame)
+      return { ok: false, message: 'Unknown camera client' };
     try {
+      const before = generation;
+      await draining;
+      if (generation !== before || nativeActive || session) throw Error('Camera busy or start cancelled.');
+      if (native === true && process.platform === 'win32') return startNative(pulseOnly === true);
       return await beginSession();
     } catch (err) {
       return { ok: false, message: err instanceof Error ? err.message : String(err) };
@@ -257,6 +274,17 @@ function createWindow() {
     },
   });
 
+  const contents = sessionWindow.webContents;
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', event => event.preventDefault());
+  contents.on('render-process-gone', () => void stopSession());
+  contents.on('did-start-navigation', (_event, _url, inPlace, main) => {
+    if (main && !inPlace) void stopSession();
+  });
+  contents.session.setPermissionRequestHandler((sender, permission, respond, details) => {
+    respond(sender === contents && permission === 'media' && details.isMainFrame && 'mediaTypes' in details &&
+      details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'video');
+  });
   if (process.argv.includes('--dev')) {
     void sessionWindow.loadURL('http://127.0.0.1:5173');
   } else {
@@ -269,6 +297,7 @@ function createWindow() {
   });
 }
 
+if (process.argv.includes('--check-game')) require('../scripts/check-game.cjs');
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

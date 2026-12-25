@@ -66,7 +66,7 @@ export const topics: EvidenceTopic[] = [
     rewrittenNote: 'Six coats doesn’t matter. The key in her pocket feels like the only solid fact left.',
     reactions: {
       pulse: '“The brass key spiked you. Funny—you haven’t even asked who else touched my coat.”',
-      breathing: '“You stopped breathing at the key. That’s how people lose track of a chain of custody.”',
+      breathing: '“Your breathing changed at the key. That’s how people lose track of a chain of custody.”',
       expression: '“One flicker and suddenly the spare key belongs only to me. Check your own handwriting.”',
       demo: '“Funny how a planted key turns ironclad the second the narrator decides you flinched.”',
     },
@@ -121,7 +121,7 @@ export function getVerdictOutcome(
       eyebrow: 'RECORD REJECTED',
       title: 'You caught the narrator lying.',
       body: compromisedCount === 0
-        ? 'Not a single note was rewritten, and you still refused to confuse a thin paper trail with proof. Blackwater Pier stays open—and clean.'
+        ? 'No disputed edit remains, and you still refused to confuse a thin paper trail with proof. Blackwater Pier stays open—and clean.'
         : `You refused to sign a warrant built from ${compromisedCount} rewritten clue${compromisedCount === 1 ? '' : 's'}. In the cold light of the transcript, none of the raw signals proved who opened the ledger.`,
       moral: 'Biometric shifts can heighten a story, never establish truth. What the file called a “tell” was only a script looking for an excuse.',
     };
@@ -141,7 +141,7 @@ export function getVerdictOutcome(
       title: 'A fast signature on a wet dock.',
       body: compromisedCount > 0
         ? `Even with ${compromisedCount} altered note${compromisedCount === 1 ? '' : 's'}, the harbor file never named the co-owner, the second key holder, or who placed the 11:40 call.`
-        : 'None of your notes were rewritten—yet you still closed the case on circumstantial clues alone. Mara’s co-owner never walked into Room 2.',
+        : 'No disputed edits remain—yet you still closed the case on circumstantial clues alone. Mara’s co-owner never walked into Room 2.',
       moral: 'A signal didn’t convict her. Certainty did.',
     };
   }
@@ -155,3 +155,34 @@ export function getVerdictOutcome(
     moral: 'A calm reading wouldn’t prove innocence either. Evidence stays outside the sensor.',
   };
 }
+
+const leads: Record<string, string> = {
+  shift: 'The repair log puts the pier clock twelve minutes fast. At 11:40, Mara still had time to walk home.',
+  ledger: 'Under the ink, the tide height matches tomorrow’s forecast. Someone filled the ledger in advance.',
+  key: 'The locksmith checks the cut. It opens the radio room, two doors down from the ledger.',
+  receipt: 'A second impression on the carbon names the other owner. He paid for the fuel.',
+  call: 'The switchboard roll shows a test call to every room. Nobody was warning Mara.',
+};
+
+export function sealOutcome(id: string, rewritten: boolean, verdict: VerdictId | null) {
+  const lead = leads[id];
+  const consequence = verdict === 'charge' ? 'The magistrate returns your warrant for review.'
+    : verdict === 'clear' ? 'Mara leaves you a new lead before she goes.'
+    : verdict === 'confront' && rewritten ? 'The editor has to retract the accusation.'
+    : 'The night clerk follows up on your sealed copy.';
+  return consequence + ' ' + lead;
+}
+
+type Objection = { options: [string, string]; correct: 0 | 1; reply: string };
+export const objections: Record<string, Objection> = {
+  shift: { options: ['The clock was disputed.', 'Someone erased an hour.'], correct: 1,
+    reply: 'Mara slides you the maintenance slip. "A clock can run fast without an accomplice."' },
+  ledger: { options: ['Access proves motive.', 'Mara had routine access.'], correct: 0,
+    reply: '"Then charge the entire night shift. We all sign that ledger."' },
+  key: { options: ['The key proves exclusive access.', 'The key was in her coat.'], correct: 0,
+    reply: '"Six people at that rack. How many did you interview?"' },
+  receipt: { options: ['The signature is unclear.', 'Mara signed the receipt.'], correct: 1,
+    reply: '"Turn it over. The carbon copy kept what the ink lost."' },
+  call: { options: ['The office called at 11:40.', 'The call was a warning.'], correct: 1,
+    reply: '"Ask the switchboard how many rooms rang that minute."' },
+};

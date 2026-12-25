@@ -1,0 +1,155 @@
+/* Blackwater Pier / camera desk */
+body{background:radial-gradient(ellipse at 80% 12%,#183538 0,transparent 49%),#091315}
+.noir-shell{--aqua:#95dfcd;--rule:#30474a;--paper:#f1e8d5;max-width:1680px;padding:0 clamp(22px,3vw,54px)}
+.masthead{height:66px;border-color:var(--rule)}
+.game-brand,.case-meta,.camera-state{font-size:11px}
+.game-brand b,.camera-state.active,.signal-panel .eyebrow,.signal-pill.online{color:var(--aqua)}
+.camera-state.active .camera-light,.signal-pill.online i{background:var(--aqua);box-shadow:0 0 14px #78f6d1aa}
+.brand-glyph{color:var(--aqua);border-color:#61998f;border-radius:50%;transform:none}
+.case-meta,.camera-state,.case-footer{color:#a3b5b4}
+.noir-shell .interrogation-layout{
+  max-width:1520px;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);
+  align-items:start;align-content:start;gap:clamp(20px,3vw,48px);padding:24px 0 36px
+}
+.case-heading{margin:0 0 14px;font:normal clamp(31px,3vw,46px)/1.06 var(--font-serif);color:var(--paper);letter-spacing:-1px}
+.scene-topline,.topic-heading,.signal-panel .panel-top small,.signal-panel .eyebrow,.signal-pill,.reading>span,.speaker-line,.notebook-header>div{font-size:11px;letter-spacing:1px}
+.scene-topline,.topic-heading,.signal-panel .panel-top small,.signal-pill,.reading>span{color:#acc3c3}
+.scene-art,.signal-panel,.dialogue-card,.calibration-card,.notebook-panel,.topic-picker,.privacy-details{border:1px solid var(--rule);border-radius:12px;background-color:#112124}
+.scene-art{height:clamp(150px,23vh,230px)}
+[data-phase=interrogation] .scene-art{height:130px}
+[data-phase=interrogation] .mara-shadow{transform:scale(.68);transform-origin:bottom}
+[data-phase=interrogation] .table-lamp{top:4px;transform:scale(.72);transform-origin:top}
+.side-column{position:sticky;top:12px;gap:10px}
+.signal-panel{background:#102225;box-shadow:0 18px 60px #0003;padding:16px;display:flex;flex-direction:column}
+.signal-panel .panel-top{align-items:center;gap:14px;margin-bottom:14px}
+.panel-top .view-switch{order:2;flex-direction:row;gap:2px;margin-left:auto;padding:3px;border:1px solid #385457;background:#081719;border-radius:9px}
+.view-switch button,.guide-toggle{border:0;border-radius:6px;padding:7px 13px;background:transparent;color:#c0d5d1;font:600 12px var(--font-sans)}
+.view-switch button[aria-pressed=true]{background:var(--aqua);color:#0b2823}
+.noir-shell .camera-preview-frame,.noir-shell .camera-preview-frame.framing{
+  position:relative;align-self:center;aspect-ratio:var(--preview-ratio, 4/3);height:auto;width:min(100%,72vh);
+  background:#040b0d;border:1px solid #476866;border-radius:8px;isolation:isolate
+}
+.noir-shell .camera-preview-frame :is(canvas,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:1}
+.frame-target{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#e8fff9;stroke-width:1.5;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+.frame-target>path{stroke-width:2;stroke:var(--aqua)}
+.guide-toggle,.camera-preview-frame>span{position:absolute;bottom:12px;background:#041014d9;color:white;backdrop-filter:blur(6px);border:1px solid #ffffff30}
+.guide-toggle{right:12px}
+.camera-preview-frame>span{left:12px;font:11px var(--font-mono);padding:7px 9px;border-radius:6px;letter-spacing:1px}
+.camera-guide{background:#183433;color:#c3f2e6;border-color:var(--aqua);border-radius:0 6px 6px 0;margin:12px 0 0}
+.signal-readings{margin-top:10px}
+.reading{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px}
+.reading>span{grid-column:1/-1}
+.reading strong{font-size:24px}
+.reading em,.reading strong small,.reading em small,.expression-readout,.expression-readout>b{font-size:12px}
+.signal-panel .end-button{order:-1;align-self:flex-end;margin:0 0 12px;width:auto;padding:0 12px;border-radius:7px;color:#ffd5c4;border-color:#82584c;background:#382825}
+.signal-panel .panel-top{order:-2}
+.noir-shell .signal-panel .end-button:hover{background:#60382d}
+.noir-shell .baseline-caption,.expression-readout{margin:8px 0 0;color:#c1d4d0}
+.privacy-details summary,.privacy-details p,.your-prompt,.notebook-warning,.topic-heading small,.notebook-header small{font-size:11px;color:#acbfbc}
+.notebook-panel{margin-top:12px;overflow:hidden}
+.seal{margin:0;border:0;border-block:1px solid #826d4e;font:13px var(--font-sans)}
+.topic-button,.verdict-btn{border-radius:6px}
+.topic-button{min-height:40px}
+.noir-shell .dialogue-text{font-size:20px}
+.noir-shell .interrogation-layout[data-view=center]{grid-template-columns:minmax(0,1fr);max-width:960px}
+[data-view=center] .side-column{position:static;grid-row:1}
+[data-view=center] .camera-preview-frame{width:min(100%,83vh)}
+[data-view=center] .scene-column{grid-row:2}
+[data-view=right] .side-column{grid-column:2}
+@media(max-height:820px){
+  .masthead{height:56px}
+  .noir-shell .interrogation-layout{padding-top:14px}
+  .signal-panel{padding:12px}
+  .noir-shell [data-view=right] .camera-preview-frame{width:min(100%,64vh)}
+  .signal-panel .panel-top{margin-bottom:8px}
+}
+
+/* The case file uses the same palette as the live desk. */
+.noir-shell .briefing-screen{gap:clamp(28px,5vw,84px);max-width:1370px;padding:32px 12px;grid-template-columns:1fr 1.12fr}
+.briefing-copy h1{font-size:clamp(48px,4.9vw,78px);letter-spacing:-2px}
+.briefing-copy h1 em,.ended-screen h1 em,.briefing-copy .eyebrow,.panel-heading{color:var(--aqua)}
+.eyebrow-line{background:var(--aqua)}
+.briefing-lede{font-size:17px;line-height:1.55;color:#c1d0cb}
+.suspect-card,.consent-panel{border:1px solid var(--rule);border-radius:12px;background:#102225;max-width:510px}
+.briefing-art{border:1px solid #486260;border-radius:16px;min-height:500px;height:70vh;max-height:720px;background:linear-gradient(155deg,#376163,#193335 46%,#071014);box-shadow:0 24px 68px #0005}
+.briefing-art .moon{background:radial-gradient(circle at 40% 45%,#fff5d5,#c9e3d1 60%,transparent 71%)}
+.art-credit,.privacy-footnote,.suspect-card small{font-size:11px;color:#aec4bf}
+.noir-shell .start-button{background:var(--aqua);border-color:var(--aqua);border-radius:7px;color:#092523;font:600 14px var(--font-sans)}
+.noir-shell .start-button:hover:not(:disabled){background:#b9f2df}
+.consent-check input{accent-color:var(--aqua)}
+.consent-panel .end-button,.consent-panel select{border:1px solid #41625e;border-radius:7px;background:#0a191c;color:#cbe1dc}
+.noir-shell [data-view=center] .camera-preview-frame{width:min(100%,83vh)}
+@media(max-height:800px){
+  .noir-shell .briefing-screen{padding-block:16px}
+  .briefing-copy h1{font-size:46px;margin:10px 0}
+  .briefing-lede,.suspect-card{margin-bottom:12px}
+  .briefing-art{min-height:420px}
+}
+
+.quiet-harbor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #10282a;
+  color: #d4e4df;
+}
+.harbor-doodle {
+  position: relative;
+  flex: 0 0 88px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: radial-gradient(circle at 70% 23%, #f0e7c7 0 5px, transparent 6px),
+    linear-gradient(#193b40, #132b31);
+}
+.harbor-lighthouse {
+  position: absolute;
+  left: 27px;
+  top: 19px;
+  width: 14px;
+  height: 21px;
+  background: linear-gradient(#d7bea0 33%, #766d61 33% 52%, #d7bea0 52%);
+  clip-path: polygon(23% 0, 77% 0, 100% 100%, 0 100%);
+}
+.harbor-doodle::after {
+  content: '';
+  position: absolute;
+  left: 29px;
+  top: 14px;
+  width: 10px;
+  height: 6px;
+  border-radius: 4px 4px 0 0;
+  background: #f7de9d;
+  box-shadow: 0 0 10px #f7de9d88;
+}
+.harbor-water {
+  position: absolute;
+  inset: auto 0 0;
+  height: 15px;
+  background: repeating-linear-gradient(0deg, #356263 0 1px, #173b41 1px 5px);
+  animation: harbor-ripple 9s ease-in-out infinite alternate;
+}
+@keyframes harbor-ripple {
+  from { background-position-y: 0; }
+  to { background-position-y: 5px; }
+}
+.quiet-harbor[data-motion=false] .harbor-water { animation-play-state: paused; }
+.quiet-harbor-copy { flex: 1; min-width: 0; }
+.quiet-harbor-copy strong { font: 600 13px var(--font-sans); }
+.quiet-harbor-copy p { margin: 3px 0 0; font: 12px/1.4 var(--font-sans); }
+.harbor-motion {
+  padding: 7px 9px;
+  border: 1px solid #5c8380;
+  border-radius: 6px;
+  background: #0b1c1f;
+  color: #d4e4df;
+  font: 600 12px var(--font-sans);
+}
+@media (prefers-reduced-motion: reduce) {
+  .harbor-water { animation: none; }
+  .harbor-motion { display: none; }
+}
